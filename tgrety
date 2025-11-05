@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>ELİTE Kâr Paylaşım</title>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&family=Cormorant+Garamond:wght@600&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; overflow-x: hidden; font-size: 16px; }
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: #000;
+      color: #e5e5e5;
+      position: relative;
+      z-index: 1;
+    }
+    .lux-bg {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: url('https://i.imgur.com/0jZ2l5K.jpg') center/cover no-repeat fixed;
+      z-index: -10; opacity: 1; pointer-events: none;
+    }
+    .container {
+      max-width: 1500px; margin: 15px auto; padding: 12px;
+      position: relative; z-index: 2;
+      background: rgba(0, 0, 0, 0.2); border-radius: 16px;
+    }
+    h1 {
+      text-align: center; font-family: 'Cormorant Garamond', serif; font-size: 2.2rem;
+      color: #d4af37; margin: 15px 0; letter-spacing: 1.5px;
+      text-shadow: 0 0 10px rgba(0,0,0,0.9);
+      font-weight: 700;
+    }
+    .countdown {
+      text-align: center; font-size: 1.1rem; color: #d4af37; margin: 12px 0;
+      background: rgba(0,0,0,0.8); padding: 10px; border-radius: 14px;
+      border: 1.3px solid #d4af37; box-shadow: 0 0 12px rgba(212, 175, 55, 0.2);
+      backdrop-filter: blur(8px);
+    }
+    .countdown span { font-weight: 700; color: #ffcc80; }
+    .section {
+      background: rgba(10, 10, 15, 0.92); padding: 18px; margin: 18px 0;
+      border-radius: 16px; border: 1px solid #444; box-shadow: 0 0 20px rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+    }
+    h2 {
+      color: #d4af37; font-size: 1.35rem; text-align: center; margin-bottom: 12px;
+      letter-spacing: 1px; font-weight: 600;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.9rem; }
+    th, td { padding: 10px; text-align: center; border: 1px solid #444; }
+    th { background: #1a1a1f; color: #d4af37; font-weight: 700; font-size: 0.85rem; }
+    td { background: rgba(255, 255, 255, 0.04); color: #e5e5e5; }
+    input {
+      background: rgba(212, 175, 55, 0.1); border: 1px solid #555; color: #fff;
+      padding: 9px; border-radius: 10px; font-weight: 500; text-align: center; width: 100%;
+      transition: 0.3s; font-size: 0.9rem;
+    }
+    input:focus { outline: none; border-color: #d4af37; box-shadow: 0 0 10px rgba(212, 175, 55, 0.3); }
+    .manual { background: rgba(0, 200, 150, 0.15) !important; }
+    .auto { background: rgba(212, 175, 55, 0.15) !important; color: #d4af37; font-weight: 600; }
+    .total { background: #1a1a1f !important; color: #d4af37; font-weight: 700; border: 1.3px solid #d4af37; }
+    button {
+      background: #d4af37; color: #000; font-weight: 700;
+      padding: 12px 24px; border: none; border-radius: 25px; cursor: pointer;
+      font-size: 0.95rem; box-shadow: 0 0 12px rgba(212, 175, 55, 0.3); transition: 0.3s;
+      margin: 8px 6px; width: 100%; max-width: 200px;
+    }
+    button:hover { background: #e6c260; transform: translateY(-2px); }
+    .progress-bar { height: 20px; background: #222; border-radius: 10px; overflow: hidden; margin: 10px 0; border: 1px solid #444; }
+    .progress { height: 100%; background: linear-gradient(45deg, #d4af37, #e6c260); width: 0%; transition: width 1s ease; }
+    .progress-text { text-align: center; font-weight: 600; color: #d4af37; margin-top: 6px; font-size: 0.9rem; }
+    .motivation { text-align: center; color: #ccc; font-size: 1rem; margin: 12px 0; font-style: italic; }
+    .save-status { text-align: center; color: #0f0; font-size: 0.85rem; margin: 8px 0; font-weight: bold; }
+    .login-screen {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.95); z-index: 100; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; padding: 20px;
+    }
+    .login-box {
+      background: rgba(20,20,25,0.95); padding: 30px; border-radius: 20px;
+      border: 2px solid #d4af37; text-align: center; max-width: 90%;
+    }
+    .login-box input {
+      width: 100%; padding: 14px; font-size: 1.2rem; margin: 15px 0;
+      border-radius: 12px; border: 1px solid #d4af37; background: rgba(212,175,55,0.1);
+      color: #fff; text-align: center;
+    }
+    .login-box button {
+      width: 100%; padding: 14px; font-size: 1.1rem;
+    }
+    @media (max-width: 768px) {
+      h1 { font-size: 1.8rem; }
+      .section { padding: 14px; }
+      table { font-size: 0.8rem; }
+      th, td { padding: 8px; }
+      input { padding: 8px; font-size: 0.85rem; }
+      button { padding: 10px 18px; font-size: 0.9rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ŞİFRE EKRANI -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-box">
+      <h2 style="color:#d4af37; margin-bottom:20px;">ŞİFRE GİR</h2>
+      <input type="password" id="passwordInput" placeholder="Şifreyi gir..." />
+      <button onclick="girisKontrol()">GİRİŞ YAP</button>
+      <p style="color:#f44; margin-top:10px; display:none;" id="hataMesaj">Yanlış şifre!</p>
+    </div>
+  </div>
+
+  <!-- ANA İÇERİK -->
+  <div class="lux-bg"></div>
+  <div class="container" id="mainContent" style="display:none;">
+    <h1>ELİTE KÂR PAYLAŞIM</h1>
+
+    <div class="countdown" id="countdown">
+      Ay Sonuna: <span id="days">30</span> gün <span id="hours">12</span> saat <span id="minutes">45</span> dakika kaldı
+    </div>
+    <p class="motivation">Hedef: 600.000 $ (Taze Kaşarlar) • 700.000 $ (Has Orospular)</p>
+
+    <div class="section">
+      <h2>Taze Kaşarlar - Günlük Ciro</h2>
+      <table id="calisanGunluk">
+        <tr><th>Gün</th><th>Baygara</th><th>Bekir</th><th>Yılan</th><th>Kurt</th><th>Gün Toplamı</th></tr>
+      </table>
+      <center><button onclick="ekleCalisanGun()">+ Gün Ekle</button></center>
+    </div>
+
+    <div class="section">
+      <h2>Taze Kaşar Hedef: 600.000 $</h2>
+      <div class="progress-bar"><div class="progress" id="calisanProgress"></div></div>
+      <div class="progress-text" id="calisanText">0 $ / 600.000 $</div>
+      <p class="motivation">Kalan: <strong id="calisanKalan">600.000 $</strong></p>
+    </div>
+
+    <div class="section">
+      <h2>Has Orospular - Günlük Kasa</h2>
+      <table id="ortakGunluk">
+        <tr><th>Gün</th><th>Gamsız Haydar</th><th>Yıkık Hasan</th><th>Çaresiz Cafer</th><th>Bıkkın Abidin</th><th>Gün Kasa</th></tr>
+      </table>
+      <center><button onclick="ekleOrtakGun()">+ Gün Ekle</button></center>
+    </div>
+
+    <div class="section">
+      <h2>Has Orospu Hedef: 700.000 $</h2>
+      <div class="progress-bar"><div class="progress" id="ortakProgress"></div></div>
+      <div class="progress-text" id="ortakText">0 $ / 700.000 $</div>
+      <p class="motivation">Kalan: <strong id="ortakKalan">700.000 $</strong></p>
+    </div>
+
+    <div class="section">
+      <h2>Net Kâr Dağılımı</h2>
+      <table id="ortaklar">
+        <tr><th>Kişi</th><th>%</th><th>Kasa Payı</th><th>Taze Kaşarlardan</th><th>Toplam Net</th></tr>
+        <tr><td>Gamsız Haydar</td><td>30%</td><td class="auto" id="kasa1">-</td><td class="auto" id="gelen1">-</td><td class="auto" id="net1">-</td></tr>
+        <tr><td>Yıkık Hasan</td><td>30%</td><td class="auto" id="kasa2">-</td><td class="auto" id="gelen2">-</td><td class="auto" id="net2">-</td></tr>
+        <tr><td>Çaresiz Cafer</td><td>20%</td><td class="auto" id="kasa3">-</td><td class="auto" id="gelen3">-</td><td class="auto" id="net3">-</td></tr>
+        <tr><td>Bıkkın Abidin</td><td>20%</td><td class="auto" id="kasa4">-</td><td class="auto" id="gelen4">-</td><td class="auto" id="net4">-</td></tr>
+        <tr class="total"><td>TOPLAM</td><td>100%</td><td id="topKasa">-</td><td id="topGelen">-</td><td id="topNet">-</td></tr>
+      </table>
+    </div>
+
+    <center>
+      <button onclick="hesapla()">YENİDEN HESAPLA</button>
+      <button onclick="kaydet()" style="background:#0f0; color:#000; font-weight:900;">KAYDET</button>
+      <button onclick="sifirla()" style="background:#f44; color:#fff;">SIFIRLA</button>
+    </center>
+    <div class="save-status" id="saveStatus">KAYDET butonuna basarak buluta kaydedin!</div>
+  </div>
+
+  <script>
+    const SIFRE = "061706";
+    function girisKontrol() {
+      const girilen = document.getElementById('passwordInput').value;
+      if (girilen === SIFRE) {
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('mainContent').style.display = 'block';
+        yukle();
+      } else {
+        document.getElementById('hataMesaj').style.display = 'block';
+        setTimeout(() => document.getElementById('hataMesaj').style.display = 'none', 2000);
+      }
+    }
+    document.getElementById('passwordInput').addEventListener('keypress', e => { if (e.key === 'Enter') girisKontrol(); });
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB8i9V6z9vX8m7K6j5H4g3F2e1D0c9B8A7",
+      authDomain: "elite-kar.firebaseapp.com",
+      projectId: "elite-kar",
+      storageBucket: "elite-kar.appspot.com",
+      messagingSenderId: "1234567890",
+      appId: "1:1234567890:web:abcdef123456"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    let calisanGunSayisi = 1;
+    let ortakGunSayisi = 1;
+
+    function kaydet() {
+      const calisanInputs = document.querySelectorAll('#calisanGunluk .manual input');
+      const ortakInputs = document.querySelectorAll('#ortakGunluk .manual input');
+
+      const data = {
+        calisan: Array.from(calisanInputs).map(i => i.value),
+        ortak: Array.from(ortakInputs).map(i => i.value),
+        calisanGunSayisi: calisanGunSayisi,
+        ortakGunSayisi: ortakGunSayisi,
+        timestamp: new Date().toISOString()
+      };
+
+      db.collection("karPaylasim").doc("anaVeri").set(data)
+        .then(() => {
+          document.getElementById('saveStatus').textContent = 'BULUTA KAYDEDİLDİ!';
+          setTimeout(() => document.getElementById('saveStatus').textContent = 'KAYDET butonuna basarak buluta kaydedin!', 3000);
+        })
+        .catch(err => {
+          document.getElementById('saveStatus').textContent = 'HATA: ' + err.message;
+        });
+    }
+
+    function yukle() {
+      db.collection("karPaylasim").doc("anaVeri").get()
+        .then(doc => {
+          if (doc.exists) {
+            const data = doc.data();
+            calisanGunSayisi = data.calisanGunSayisi || 1;
+            ortakGunSayisi = data.ortakGunSayisi || 1;
+
+            const calisanTable = document.getElementById('calisanGunluk');
+            const ortakTable = document.getElementById('ortakGunluk');
+            calisanTable.innerHTML = '<tr><th>Gün</th><th>Baygara</th><th>Bekir</th><th>Yılan</th><th>Kurt</th><th>Gün Toplamı</th></tr>';
+            ortakTable.innerHTML = '<tr><th>Gün</th><th>Gamsız Haydar</th><th>Yıkık Hasan</th><th>Çaresiz Cafer</th><th>Bıkkın Abidin</th><th>Gün Kasa</th></tr>';
+
+            for (let g = 1; g <= calisanGunSayisi; g++) {
+              const row = calisanTable.insertRow(-1);
+              row.innerHTML = `<td><strong>${g}. Gün</strong></td>
+                <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+                <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+                <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+                <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+                <td class="auto" id="cGun${g}">-</td>`;
+            }
+            for (let g = 1; g <= ortakGunSayisi; g++) {
+              const row = ortakTable.insertRow(-1);
+              row.innerHTML = `<td><strong>${g}. Gün</strong></td>
+                <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+                <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+                <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+                <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+                <td class="auto" id="kGun${g}">-</td>`;
+            }
+
+            const calisanInputs = document.querySelectorAll('#calisanGunluk .manual input');
+            const ortakInputs = document.querySelectorAll('#ortakGunluk .manual input');
+            data.calisan.forEach((val, i) => { if (calisanInputs[i]) calisanInputs[i].value = val; });
+            data.ortak.forEach((val, i) => { if (ortakInputs[i]) ortakInputs[i].value = val; });
+
+            hesapla();
+          } else {
+            ekleCalisanGun();
+            ekleOrtakGun();
+            hesapla();
+          }
+        })
+        .catch(() => {
+          ekleCalisanGun();
+          ekleOrtakGun();
+          hesapla();
+        });
+    }
+
+    function ekleCalisanGun() {
+      calisanGunSayisi++;
+      const table = document.getElementById('calisanGunluk');
+      const row = table.insertRow(-1);
+      row.innerHTML = `<td><strong>${calisanGunSayisi}. Gün</strong></td>
+        <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+        <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+        <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+        <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+        <td class="auto" id="cGun${calisanGunSayisi}">-</td>`;
+    }
+
+    function ekleOrtakGun() {
+      ortakGunSayisi++;
+      const table = document.getElementById('ortakGunluk');
+      const row = table.insertRow(-1);
+      row.innerHTML = `<td><strong>${ortakGunSayisi}. Gün</strong></td>
+        <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+        <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+        <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+        <td class="manual"><input type="number" value="0" onchange="hesapla()"></td>
+        <td class="auto" id="kGun${ortakGunSayisi}">-</td>`;
+    }
+
+    function sifirla() {
+      if (confirm('Tüm veriler silinecek!')) {
+        db.collection("karPaylasim").doc("anaVeri").delete()
+          .then(() => location.reload())
+          .catch(() => location.reload());
+      }
+    }
+
+    function primHesapla(t) { return t > 200000 ? 0.5 : t > 150000 ? 0.35 : t > 100000 ? 0.3 : t > 50000 ? 0.25 : 0; }
+
+    function hesapla() {
+      let aylikCiro = [0, 0, 0, 0];
+      for (let g = 1; g <= calisanGunSayisi; g++) {
+        let gunTop = 0;
+        for (let i = 0; i < 4; i++) {
+          let val = parseFloat(document.querySelectorAll('#calisanGunluk .manual input')[ (g-1)*4 + i ].value) || 0;
+          aylikCiro[i] += val;
+          gunTop += val;
+        }
+        const el = document.getElementById(`cGun${g}`);
+        if (el) el.textContent = gunTop.toLocaleString();
+      }
+      let primler = aylikCiro.map(t => primHesapla(t));
+      let calisanPay = aylikCiro.map((t, i) => t * primler[i]);
+      let ortakPay = aylikCiro.map((t, i) => t - calisanPay[i]);
+      let toplamCiro = aylikCiro.reduce((a,b) => a+b, 0);
+
+      const calisanHedef = 600000;
+      const calisanYuzde = Math.min((toplamCiro / calisanHedef) * 100, 100);
+      document.getElementById('calisanProgress').style.width = calisanYuzde + '%';
+      document.getElementById('calisanText').textContent = `${toplamCiro.toLocaleString()} $ / 600.000 $`;
+      document.getElementById('calisanKalan').textContent = (calisanHedef - toplamCiro).toLocaleString() + ' $';
+
+      let toplamKasa = 0;
+      for (let g = 1; g <= ortakGunSayisi; g++) {
+        let gunKasa = 0;
+        for (let i = 0; i < 4; i++) {
+          let val = parseFloat(document.querySelectorAll('#ortakGunluk .manual input')[ (g-1)*4 + i ].value) || 0;
+          gunKasa += val;
+        }
+        toplamKasa += gunKasa;
+        const el = document.getElementById(`kGun${g}`);
+        if (el) el.textContent = gunKasa.toLocaleString();
+      }
+      const ortakHedef = 700000;
+      const ortakYuzde = Math.min((toplamKasa / ortakHedef) * 100, 100);
+      document.getElementById('ortakProgress').style.width = ortakYuzde + '%';
+      document.getElementById('ortakText').textContent = `${toplamKasa.toLocaleString()} $ / 700.000 $`;
+      document.getElementById('ortakKalan').textContent = (ortakHedef - toplamKasa).toLocaleString() + ' $';
+
+      let oranlar = [0.3, 0.3, 0.2, 0.2];
+      let kasaPaylari = oranlar.map(r => toplamKasa * r);
+      let toplamOrtakPay = ortakPay.reduce((a,b) => a+b, 0);
+      let netKarlar = kasaPaylari.map((k, i) => k + (toplamOrtakPay * oranlar[i]));
+      for (let i = 0; i < 4; i++) {
+        document.getElementById(`kasa${i+1}`).textContent = kasaPaylari[i].toLocaleString();
+        document.getElementById(`gelen${i+1}`).textContent = (toplamOrtakPay * oranlar[i]).toLocaleString();
+        document.getElementById(`net${i+1}`).textContent = netKarlar[i].toLocaleString();
+      }
+      document.getElementById('topKasa').textContent = toplamKasa.toLocaleString();
+      document.getElementById('topGelen').textContent = toplamOrtakPay.toLocaleString();
+      document.getElementById('topNet').textContent = netKarlar.reduce((a,b) => a+b, 0).toLocaleString();
+    }
+
+    function updateCountdown() {
+      const now = new Date();
+      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+      const diff = endOfMonth - now;
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      if (document.getElementById('days')) {
+        document.getElementById('days').textContent = days;
+        document.getElementById('hours').textContent = hours;
+        document.getElementById('minutes').textContent = minutes;
+      }
+    }
+    setInterval(updateCountdown, 1000);
+    updateCountdown();
+  </script>
+</body>
+</html>
